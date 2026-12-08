@@ -1,6 +1,6 @@
 {
   "name": "@qperfect/atomdance-player",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "In-browser player for AtomDance .adm movie files",
   "license": "Apache-2.0",
   "author": "QPerfect SAS",
@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@qperfect/atomdance": "^1.0.0",
+    "@qperfect/atomdance": "^1.0.1",
     "@webgpu/types": "^0.1.50",
     "typescript": "^5.4",
     "vite": "^5.4"

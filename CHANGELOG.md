@@ -6,6 +6,12 @@ All notable changes to atomdance-utils are documented here. The format follows
 `atomdance-player` CLI and the `@qperfect/atomdance-player` browser app,
 released together.
 
+## [1.0.1] - 2026-12-08
+
+### Changed
+- Built on atomdance-rs v1.0.1 and `@qperfect/atomdance` 1.0.1. Both players
+  are published from GitHub Actions with Trusted Publishing.
+
 ## [1.0.0] - 2026-12-08
 
 ### Changed

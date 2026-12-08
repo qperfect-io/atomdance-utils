@@ -3,7 +3,7 @@ members = ["crates/atomdance-player"]
 resolver = "2"
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 authors = ["Guido Masella <guido.masella@qperfect.io>"]
 license = "Apache-2.0"
@@ -16,9 +16,9 @@ homepage = "https://github.com/qperfect-io/atomdance"
 #
 # `serde` reads .adm / .adm.json files; `native` gives headless offscreen
 # rendering for PNG and video export.
-atomdance-scene = { version = "1.0.0", features = ["serde"] }
-atomdance-render = { version = "1.0.0", features = ["native"] }
-atomdance-viewer = "1.0.0"
+atomdance-scene = { version = "1.0.1", features = ["serde"] }
+atomdance-render = { version = "1.0.1", features = ["native"] }
+atomdance-viewer = "1.0.1"
 
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
