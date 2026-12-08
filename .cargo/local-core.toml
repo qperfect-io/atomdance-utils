@@ -1,0 +1,12 @@
+# Builds against a sibling ../atomdance-rs checkout instead of the crates.io
+# release, so changes to the core show up here without a release:
+#
+#     cargo build --config .cargo/local-core.toml
+#
+# It is not loaded by default: Cargo fails on a `paths` entry whose directory
+# is missing, and a fresh clone has no sibling.
+paths = [
+    "../atomdance-rs/crates/atomdance-scene",
+    "../atomdance-rs/crates/atomdance-render",
+    "../atomdance-rs/crates/atomdance-viewer",
+]

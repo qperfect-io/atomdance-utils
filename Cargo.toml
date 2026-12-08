@@ -1,0 +1,28 @@
+[workspace]
+members = ["crates/atomdance-player"]
+resolver = "2"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+authors = ["Guido Masella <guido.masella@qperfect.io>"]
+license = "Apache-2.0"
+repository = "https://github.com/qperfect-io/atomdance-utils"
+homepage = "https://github.com/qperfect-io/atomdance"
+
+[workspace.dependencies]
+# The atomdance-rs crates come from crates.io. To build against a sibling
+# ../atomdance-rs checkout instead, pass `--config .cargo/local-core.toml`.
+#
+# `serde` reads .adm / .adm.json files; `native` gives headless offscreen
+# rendering for PNG and video export.
+atomdance-scene = { version = "1.0.0", features = ["serde"] }
+atomdance-render = { version = "1.0.0", features = ["native"] }
+atomdance-viewer = "1.0.0"
+
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

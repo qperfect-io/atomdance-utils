@@ -1,0 +1,40 @@
+{
+  "name": "@qperfect/atomdance-player",
+  "version": "1.0.0",
+  "description": "In-browser player for AtomDance .adm movie files",
+  "license": "Apache-2.0",
+  "author": "QPerfect SAS",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qperfect-io/atomdance-utils"
+  },
+  "homepage": "https://github.com/qperfect-io/atomdance",
+  "bugs": {
+    "url": "https://github.com/qperfect-io/atomdance/issues"
+  },
+  "keywords": [
+    "quantum-computing",
+    "neutral-atoms",
+    "visualization",
+    "webgpu",
+    "player"
+  ],
+  "files": [
+    "dist",
+    "NOTICE",
+    "OFL.txt"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@qperfect/atomdance": "^1.0.0",
+    "@webgpu/types": "^0.1.50",
+    "typescript": "^5.4",
+    "vite": "^5.4"
+  }
+}

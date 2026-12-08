@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 QPerfect SAS
+  SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="In-browser player for AtomDance .adm scene files" />
+    <title>AtomDance Player</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app" data-doc="none">
+      <header id="menubar"></header>
+      <main id="stage">
+        <div id="context" class="context"></div>
+        <canvas id="canvas" aria-label="AtomDance scene"></canvas>
+      </main>
+      <aside id="dock" aria-label="Inspector"></aside>
+      <footer id="timeline"></footer>
+    </div>
+    <div id="overlay"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

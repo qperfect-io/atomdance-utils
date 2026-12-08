@@ -1,0 +1,23 @@
+[package]
+name = "atomdance-player"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Plays and exports AtomDance scene files: a viewer window, PNG, SVG and MP4"
+readme = "README.md"
+keywords = ["quantum", "neutral-atoms", "visualization", "animation", "player"]
+categories = ["visualization", "command-line-utilities", "science"]
+
+[[bin]]
+name = "atomdance-player"
+path = "src/main.rs"
+
+[dependencies]
+atomdance-scene = { workspace = true }
+atomdance-render = { workspace = true }
+atomdance-viewer = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }

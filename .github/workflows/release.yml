@@ -1,0 +1,88 @@
+# Publishes both players with Trusted Publishing: the `atomdance-player` CLI to
+# crates.io and the web player `@qperfect/atomdance-player` to npm. Each
+# registry trusts this workflow and one environment, so no token is stored
+# anywhere.
+#
+# A `vX.Y.Z` tag builds and publishes. Running it by hand (workflow_dispatch)
+# only builds and does a dry run, so a release can be checked before it is
+# tagged.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: web-player
+
+jobs:
+  crate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the crate version
+        if: github.event_name == 'push'
+        run: |
+          v=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "atomdance-player") | .version')
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "crate is $v, tag is $GITHUB_REF_NAME"; exit 1; }
+      # The same system libraries GitLab CI builds the player with.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev
+      - run: cargo publish -p atomdance-player --dry-run
+
+  publish-crate:
+    if: github.event_name == 'push'
+    needs: crate
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - run: cargo publish -p atomdance-player
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run build
+      - run: npm pack --dry-run
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: web-player/dist }
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: web-player/dist }
+      # Trusted Publishing needs npm 11.5 or later, which ships with Node 24.
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - name: Check the tag matches the package version
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "package.json is $v, tag is $GITHUB_REF_NAME"; exit 1; }
+      - run: npm publish --access public

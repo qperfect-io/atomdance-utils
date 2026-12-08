@@ -1,0 +1,19 @@
+/target
+**/*.rs.bk
+*.png
+*.svg
+!web-player/public/*.svg
+*.mp4
+demo.adm
+demo.adm.json
+
+# mdBook output (built locally via `mdbook build guide`).
+/guide/book
+/public
+
+# CI artifacts
+/.cargo/bin/
+/.cargo/registry/
+
+# Design-tool working state; DESIGN.md is the reference.
+/.impeccable/

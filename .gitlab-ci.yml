@@ -1,0 +1,142 @@
+# Copyright (c) 2026 QPerfect SAS
+# SPDX-License-Identifier: Apache-2.0
+
+stages:
+  - test
+  - build
+  - pages
+
+# Pin to the Kubernetes fleet: untagged jobs also land on the shell runners,
+# whose disks fill up and fail the build with "No space left on device".
+# `linux` alongside `kubernetes` selects the one runner whose limits are known.
+default:
+  tags: [kubernetes, linux]
+
+variables:
+  # The K8s runner defaults to 1 CPU / 3 GiB, which OOM-kills the wgpu build.
+  # The request stays below the limit so the pod can still be scheduled.
+  KUBERNETES_CPU_REQUEST: "1"
+  KUBERNETES_CPU_LIMIT: "4"
+  KUBERNETES_MEMORY_REQUEST: "4Gi"
+  KUBERNETES_MEMORY_LIMIT: "12Gi"
+  # cargo sizes its job pool from the node's CPUs, not the cgroup limit.
+  CARGO_BUILD_JOBS: "4"
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TARGET_DIR: $CI_PROJECT_DIR/target
+
+cache:
+  paths:
+    - .cargo/bin/
+    - .cargo/registry/index/
+    - .cargo/registry/cache/
+    - .cargo/git/db/
+    # target/ deliberately omitted — Rust target dirs balloon and are
+    # the main contributor to runner-disk-full errors.
+
+# System packages needed for wgpu + winit + egui on Debian-based images.
+.linux-deps: &linux-deps
+  - apt-get update
+  - apt-get install -y --no-install-recommends
+      pkg-config
+      libfontconfig1-dev
+      libxkbcommon-dev
+      libwayland-dev
+      libx11-dev libxrandr-dev libxi-dev libxcursor-dev
+
+# ── Tests ───────────────────────────────────────────────────────────
+
+test:
+  stage: test
+  image: rust:latest
+  before_script:
+    - *linux-deps
+  script:
+    - cargo test --workspace
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+    - if: $CI_COMMIT_TAG
+
+# ── Release build ───────────────────────────────────────────────────
+#
+# Building the player binary in release mode catches backend / codegen
+# regressions that `cargo test` on a debug build wouldn't hit.
+
+build:
+  stage: build
+  image: rust:latest
+  before_script:
+    - *linux-deps
+  script:
+    - cargo build --release --workspace
+  artifacts:
+    paths:
+      - target/release/atomdance-player
+    expire_in: 30 days
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+    - if: $CI_COMMIT_TAG
+
+# ── Web player ──────────────────────────────────────────────────────
+#
+# Builds the player against `@qperfect/atomdance` from npm. The npm release
+# runs on GitHub Actions (`.github/workflows/release.yml`).
+
+web-player:build:
+  image: node:22
+  stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+  script:
+    - cd web-player
+    - npm ci
+    - npm run build
+
+# ── Documentation ───────────────────────────────────────────────────
+#
+# Two artifacts make up the published site:
+#   1. mdbook user guide at /guide
+#   2. cargo doc API reference at /api
+# The root index.html redirects to the guide so a bare `/` URL lands
+# somewhere useful.
+
+# Verify the guide builds on main, devel, and MRs — without deploying.
+docs:build:
+  stage: pages
+  image: rust:latest
+  before_script:
+    - *linux-deps
+    - cargo install mdbook --locked --version 0.4.44 || true
+    - export PATH="$CARGO_HOME/bin:$PATH"
+  script:
+    - mdbook build guide
+    - cargo doc --no-deps --workspace
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "devel"
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "devel"
+
+# Deploy to GitLab Pages on tagged releases only.
+pages:
+  stage: pages
+  image: rust:latest
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+  before_script:
+    - *linux-deps
+    - cargo install mdbook --locked --version 0.4.44 || true
+    - export PATH="$CARGO_HOME/bin:$PATH"
+  script:
+    # User guide.
+    - mdbook build guide
+    - mkdir -p public
+    - mv guide/book public/guide
+    # API reference.
+    - cargo doc --no-deps --workspace
+    - mv target/doc public/api
+    # Landing page redirects to the guide.
+    - echo '<meta http-equiv="refresh" content="0;url=guide/index.html">' > public/index.html
+  artifacts:
+    paths:
+      - public
